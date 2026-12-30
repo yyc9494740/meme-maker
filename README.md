@@ -26,7 +26,7 @@ python3 run.py
 | `LLM_API_URL` | `http://192.168.1.6:8080` | 本地大模型地址（只填 host:port，代码内部拼接 `/v1`） |
 | `LLM_MODEL` | `swift-1.5-iq3_xxs` | 模型名 |
 | `LLM_ENABLED` | `1` | 关闭后仅用内置文案 |
-| `OUTPUT_DIR` | `/output` | 图片输出目录 |
+| `MEME_OUTPUT_DIR` | `/output` | 图片输出目录 |
 
 ## API
 

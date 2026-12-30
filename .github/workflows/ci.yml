@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-wqy-zenhei
+          pip install fastapi uvicorn pillow python-multipart requests
+
+      - name: Smoke test (LLM disabled)
+        env:
+          LLM_ENABLED: "0"
+          MEME_OUTPUT_DIR: ./output
+        run: |
+          python3 run.py &
+          for i in $(seq 1 20); do
+            sleep 1
+            curl -fsS http://127.0.0.1:8081/api/health && break
+          done
+          curl -fsS http://127.0.0.1:8081/api/templates
+          RESP=$(curl -fsS -F template=smile -F top_text=测试成功 -F bottom_text=表情包工厂 localhost:8081/api/meme/create)
+          echo "$RESP"
+          URL=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin)['url'])")
+          curl -fsS "http://127.0.0.1:8081${URL}" -o /tmp/meme.png
+          test -s /tmp/meme.png
+          echo "smoke test OK"
