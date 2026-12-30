@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表情包工厂</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --border:#2a2f3a;
+    --text:#e8eaf0; --muted:#8b93a3; --accent:#6c8cff; --accent2:#f06095;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:var(--bg); color:var(--text); font-family:"WenQuanYi Micro Hei","PingFang SC","Microsoft YaHei",sans-serif; min-height:100vh; padding:24px}
+  h1{font-size:22px; margin-bottom:4px}
+  h1 .dot{color:var(--accent2)}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:20px}
+  .layout{display:grid; grid-template-columns:340px 1fr; gap:20px; max-width:1200px; margin:0 auto}
+  .panel{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px}
+  .panel h2{font-size:14px; color:var(--muted); margin-bottom:12px; font-weight:600}
+  .tpl-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .tpl{cursor:pointer; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--panel2)}
+  .tpl img{width:100%; display:block; aspect-ratio:1}
+  .tpl span{display:block; font-size:11px; text-align:center; padding:4px; color:var(--muted)}
+  .tpl.active{border-color:var(--accent)}
+  label{display:block; font-size:12px; color:var(--muted); margin:10px 0 4px}
+  input[type=text]{width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:9px 10px; font-size:14px; outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+  input[type=number]{width:80px; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px}
+  input[type=color]{width:44px; height:32px; border:1px solid var(--border); border-radius:6px; background:var(--panel2); padding:2px; cursor:pointer}
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  button{background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-size:14px; cursor:pointer; font-weight:600}
+  button:hover{filter:brightness(1.12)}
+  button.ghost{background:var(--panel2); border:1px solid var(--border); color:var(--text); font-weight:400}
+  button.pink{background:var(--accent2)}
+  .sugg{display:flex; flex-direction:column; gap:6px; margin-top:10px}
+  .sugg .item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer}
+  .sugg .item:hover{border-color:var(--accent)}
+  .sugg .item b{color:var(--accent)}
+  .preview{display:flex; flex-direction:column; gap:12px; align-items:center}
+  .preview img{max-width:100%; max-height:480px; border-radius:12px; border:1px solid var(--border); background:#000}
+  .history{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-top:14px}
+  .history img{width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--border); cursor:pointer; background:#000}
+  .status{font-size:12px; color:var(--muted); margin-top:8px}
+  .status .ok{color:#5dd39e} .status .bad{color:#ff6b6b}
+  a.dl{color:var(--accent); font-size:13px; text-decoration:none}
+  .file-in{display:none}
+  .drop{border:1.5px dashed var(--border); border-radius:10px; padding:14px; text-align:center; color:var(--muted); font-size:13px; cursor:pointer; margin-top:10px}
+  .drop:hover{border-color:var(--accent); color:var(--text)}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div style="max-width:1200px;margin:0 auto 18px">
+  <h1>表情包工厂<span class="dot">·</span></h1>
+  <div class="sub">本地大模型智能配文 + 模板/上传图片文字合成 · <span id="llmStatus">检测模型中…</span></div>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="panel">
+      <h2>① 选择模板</h2>
+      <div class="tpl-grid" id="tplGrid"></div>
+      <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+        或点击上传自己的图片（表情包 / 照片）
+        <input type="file" id="file" class="file-in" accept="image/*">
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>② 大模型一键配文</h2>
+      <div class="row">
+        <input type="text" id="theme" placeholder="输入主题，如：上班、干饭、期末周" style="flex:1">
+        <button class="pink" id="suggestBtn" onclick="suggest()">生成文案</button>
+      </div>
+      <div class="sugg" id="sugg"></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>③ 文字与样式</h2>
+      <label>上文字</label><input type="text" id="topText" placeholder="如：我太难了">
+      <label>下文字</label><input type="text" id="bottomText" placeholder="如：谁不是呢">
+      <label>中心文字（大字模式）</label><input type="text" id="centerText" placeholder="可留空">
+      <div class="row" style="margin-top:12px">
+        <div><label>字号</label><input type="number" id="fontSize" value="64" min="24" max="160"></div>
+        <div><label>文字色</label><input type="color" id="textColor" value="#ffffff"></div>
+        <div><label>描边色</label><input type="color" id="outlineColor" value="#000000"></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button onclick="makeMeme()">🎨 生成表情包</button>
+        <button class="ghost" onclick="makeText()">纯文字大字报</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>预览</h2>
+      <div class="preview">
+        <img id="preview" src="" alt="" style="display:none">
+        <a class="dl" id="dl" style="display:none" download>⬇ 下载这张表情包</a>
+      </div>
+      <h2 style="margin-top:20px">近期作品</h2>
+      <div class="history" id="history"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentTpl = "smile";
+let uploadMode = false;
+
+async function loadHealth(){
+  try{
+    const r = await fetch('/api/health'); const d = await r.json();
+    const el = document.getElementById('llmStatus');
+    if(d.llm_online){ el.innerHTML = '模型 <b style="color:#5dd39e">'+d.llm_model+'</b> 在线'; }
+    else{ el.innerHTML = '模型离线，使用内置文案'; el.style.color='#ff6b6b'; }
+  }catch(e){ document.getElementById('llmStatus').textContent='服务连接失败'; }
+}
+
+async function loadTemplates(){
+  const r = await fetch('/api/templates'); const d = await r.json();
+  const g = document.getElementById('tplGrid'); g.innerHTML='';
+  d.templates.forEach(t=>{
+    const div = document.createElement('div');
+    div.className = 'tpl'+(t.id===currentTpl&&!uploadMode?' active':'');
+    div.innerHTML = `<img src="${t.url}"><span>${t.label}</span>`;
+    div.onclick = ()=>{ currentTpl=t.id; uploadMode=false; markActive(t.id); };
+    g.appendChild(div);
+  });
+}
+function markActive(id){
+  document.querySelectorAll('.tpl').forEach((el,i)=>{
+    const lbl = el.querySelector('span').textContent;
+    el.classList.toggle('active', el.querySelector('img').src.endsWith('/'+id+'.png'));
+  });
+}
+
+document.getElementById('file').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  uploadMode = true;
+  document.querySelectorAll('.tpl').forEach(el=>el.classList.remove('active'));
+  document.getElementById('drop').textContent = '已选择：'+f.name+'（生成时使用此图）';
+  window._uploadFile = f;
+});
+
+async function fetchJson(url, body, ms){
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), ms);
+  try{
+    const r = await fetch(url, {method:'POST', body, signal:ctrl.signal});
+    if(!r.ok) throw new Error('服务返回 '+r.status);
+    return await r.json();
+  }finally{ clearTimeout(t); }
+}
+
+let suggBusy = false;
+async function suggest(){
+  const theme = document.getElementById('theme').value.trim();
+  if(!theme){ setStatus('请先输入主题'); return; }
+  if(suggBusy) return;
+  suggBusy = true;
+  const btn = document.getElementById('suggestBtn');
+  btn.disabled = true; btn.style.opacity = .55;
+  const fd = new FormData(); fd.append('theme', theme); fd.append('count', 6);
+  setStatus('大模型思考中，约需 10~30 秒…');
+  let d = null, err = null;
+  for(let i=0; i<2 && !d; i++){
+    try{ d = await fetchJson('/api/llm/suggest', fd, 120000); }
+    catch(e){ err = e; if(i===0) setStatus('生成较慢，自动重试中…'); }
+  }
+  suggBusy = false; btn.disabled = false; btn.style.opacity = 1;
+  if(!d){ setStatus('文案生成失败：'+(err && err.name==='AbortError' ? '大模型响应超时，请重试' : (err?err.message:'网络异常'))); return; }
+  const box = document.getElementById('sugg'); box.innerHTML='';
+  (d.suggestions||[]).forEach(s=>{
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = `<b>${s.top}</b> ｜ ${s.bottom}`;
+    div.onclick = ()=>{ document.getElementById('topText').value=s.top; document.getElementById('bottomText').value=s.bottom; setStatus('已填入文案'); };
+    box.appendChild(div);
+  });
+  setStatus(d.source==='llm' ? '由本地大模型生成 ✨' : '大模型不可用，已用内置文案');
+}
+
+async function makeMeme(){
+  const fd = new FormData();
+  if(uploadMode && window._uploadFile){
+    fd.append('file', window._uploadFile);
+    const r = await fetch('/api/meme/upload', {method:'POST', body:buildForm(fd)});
+    show(r);
+  }else{
+    fd.append('template', currentTpl);
+    const r = await fetch('/api/meme/create', {method:'POST', body:buildForm(fd)});
+    show(r);
+  }
+  function buildForm(base){
+    base.append('top_text', v('topText')); base.append('bottom_text', v('bottomText'));
+    base.append('center_text', v('centerText')); base.append('font_size', v('fontSize'));
+    base.append('text_color', v('textColor')); base.append('outline_color', v('outlineColor'));
+    return base;
+  }
+  async function show(r){
+    const d = await r.json();
+    if(d.ok){ setPreview(d.url); refreshHistory(); setStatus('生成完成'); }
+    else setStatus('生成失败');
+  }
+}
+
+async function makeText(){
+  const t = v('centerText') || v('topText');
+  if(!t){ setStatus('纯文字模式请先在“中心文字”输入内容'); return; }
+  const fd = new FormData(); fd.append('text', t); fd.append('font_size', 88);
+  const r = await fetch('/api/meme/text', {method:'POST', body:fd});
+  const d = await r.json();
+  if(d.ok){ setPreview(d.url); refreshHistory(); setStatus('生成完成'); }
+}
+
+function v(id){ return document.getElementById(id).value; }
+function setPreview(url){
+  const img = document.getElementById('preview');
+  img.src = url + '?t=' + Date.now(); img.style.display='block';
+  const dl = document.getElementById('dl'); dl.href = url; dl.style.display='inline';
+}
+function setStatus(s){ document.getElementById('status').textContent = s; }
+
+async function refreshHistory(){
+  // 通过模板目录无法枚举作品，用本地记录
+  const hist = JSON.parse(localStorage.getItem('meme_hist')||'[]');
+  const box = document.getElementById('history'); box.innerHTML='';
+  hist.slice(-12).reverse().forEach(u=>{
+    const img = document.createElement('img'); img.src=u;
+    img.onclick=()=>setPreview(u); box.appendChild(img);
+  });
+}
+const _setPreview = setPreview;
+setPreview = function(url){
+  const hist = JSON.parse(localStorage.getItem('meme_hist')||'[]');
+  hist.push(url); localStorage.setItem('meme_hist', JSON.stringify(hist.slice(-50)));
+  _setPreview(url); refreshHistory();
+};
+
+loadHealth(); loadTemplates(); refreshHistory();
+</script>
+</body>
+</html>
