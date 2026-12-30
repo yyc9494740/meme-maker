@@ -14,56 +14,75 @@
   h1{font-size:22px; margin-bottom:4px}
   h1 .dot{color:var(--accent2)}
   .sub{color:var(--muted); font-size:13px; margin-bottom:20px}
-  .layout{display:grid; grid-template-columns:340px 1fr; gap:20px; max-width:1200px; margin:0 auto}
+  .layout{display:grid; grid-template-columns:340px 1fr; gap:20px; max-width:1280px; margin:0 auto}
   .panel{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px}
   .panel h2{font-size:14px; color:var(--muted); margin-bottom:12px; font-weight:600}
   .tpl-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
-  .tpl{cursor:pointer; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--panel2)}
-  .tpl img{width:100%; display:block; aspect-ratio:1}
+  .tpl{cursor:pointer; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--panel2); position:relative}
+  .tpl img{width:100%; display:block; aspect-ratio:1; object-fit:cover}
   .tpl span{display:block; font-size:11px; text-align:center; padding:4px; color:var(--muted)}
   .tpl.active{border-color:var(--accent)}
+  .tpl .del{position:absolute; top:2px; right:2px; background:rgba(0,0,0,.6); color:#ff8a8a; border:none; border-radius:6px; font-size:11px; padding:2px 6px; display:none}
+  .tpl.custom .del{display:block}
   label{display:block; font-size:12px; color:var(--muted); margin:10px 0 4px}
   input[type=text]{width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:9px 10px; font-size:14px; outline:none}
   input[type=text]:focus{border-color:var(--accent)}
   input[type=number]{width:80px; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px}
   input[type=color]{width:44px; height:32px; border:1px solid var(--border); border-radius:6px; background:var(--panel2); padding:2px; cursor:pointer}
+  select{background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px}
   .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
   button{background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-size:14px; cursor:pointer; font-weight:600}
   button:hover{filter:brightness(1.12)}
   button.ghost{background:var(--panel2); border:1px solid var(--border); color:var(--text); font-weight:400}
   button.pink{background:var(--accent2)}
+  button.mini{padding:5px 10px; font-size:12px; font-weight:400}
   .sugg{display:flex; flex-direction:column; gap:6px; margin-top:10px}
   .sugg .item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer}
   .sugg .item:hover{border-color:var(--accent)}
   .sugg .item b{color:var(--accent)}
   .preview{display:flex; flex-direction:column; gap:12px; align-items:center}
   .preview img{max-width:100%; max-height:480px; border-radius:12px; border:1px solid var(--border); background:#000}
-  .history{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-top:14px}
-  .history img{width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--border); cursor:pointer; background:#000}
+  .history{display:grid; grid-template-columns:repeat(auto-fill,minmax(126px,1fr)); gap:10px; margin-top:14px}
+  .hcell{background:var(--panel2); border:1px solid var(--border); border-radius:8px; overflow:hidden}
+  .hcell img{width:100%; aspect-ratio:1; object-fit:cover; display:block; cursor:pointer; background:#000}
+  .hcell .bar{display:flex; align-items:center; gap:6px; padding:4px 6px; font-size:11px; color:var(--muted)}
+  .hcell .bar .fav{cursor:pointer; color:#6b7280}
+  .hcell .bar .fav.on{color:#ffd166}
+  .hcell .bar .x{cursor:pointer; color:#ff8a8a; margin-left:auto}
+  .hcell.sel{border-color:var(--accent)}
   .status{font-size:12px; color:var(--muted); margin-top:8px}
   .status .ok{color:#5dd39e} .status .bad{color:#ff6b6b}
   a.dl{color:var(--accent); font-size:13px; text-decoration:none}
   .file-in{display:none}
   .drop{border:1.5px dashed var(--border); border-radius:10px; padding:14px; text-align:center; color:var(--muted); font-size:13px; cursor:pointer; margin-top:10px}
   .drop:hover{border-color:var(--accent); color:var(--text)}
+  .tool{border-top:1px solid var(--border); margin-top:14px; padding-top:12px}
+  .tool h3{font-size:13px; color:var(--text); margin-bottom:8px}
+  .tool p{font-size:12px; color:var(--muted); margin-bottom:8px}
   @media(max-width:860px){.layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div style="max-width:1200px;margin:0 auto 18px">
+<div style="max-width:1280px;margin:0 auto 18px">
   <h1>表情包工厂<span class="dot">·</span></h1>
-  <div class="sub">本地大模型智能配文 + 模板/上传图片文字合成 · <span id="llmStatus">检测模型中…</span></div>
+  <div class="sub">模板 / 上传加字 · 大模型配文 · 拼接 / GIF / 贴纸导出 · <span id="llmStatus">检测模型中…</span></div>
 </div>
 
 <div class="layout">
   <div>
     <div class="panel">
-      <h2>① 选择模板</h2>
+      <h2>① 选择模板（可上传自己的模板）</h2>
       <div class="tpl-grid" id="tplGrid"></div>
       <div class="drop" id="drop" onclick="document.getElementById('file').click()">
-        或点击上传自己的图片（表情包 / 照片）
+        点击上传一次性图片加字（不进模板库）
         <input type="file" id="file" class="file-in" accept="image/*">
       </div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="tplLabel" placeholder="新模板名称，如：老板语录" style="flex:1">
+        <button class="ghost mini" onclick="document.getElementById('tplFile').click()">存为模板</button>
+        <input type="file" id="tplFile" class="file-in" accept="image/*">
+      </div>
+      <div class="status">提示：模板卡片右上角 × 可删除自己上传的模板</div>
     </div>
 
     <div class="panel" style="margin-top:16px">
@@ -91,6 +110,47 @@
       </div>
       <div class="status" id="status"></div>
     </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>④ 工具箱</h2>
+      <div class="tool">
+        <h3>作品拼接</h3>
+        <p>在右侧「作品库」勾选 2 张以上，然后选版式</p>
+        <div class="row">
+          <select id="composeMode">
+            <option value="vertical">上下对比条</option>
+            <option value="grid">九宫格</option>
+          </select>
+          <select id="composeCols">
+            <option value="2">2 列</option>
+            <option value="3">3 列</option>
+            <option value="4">4 列</option>
+          </select>
+          <button class="mini" onclick="composeMeme()">拼接</button>
+        </div>
+      </div>
+      <div class="tool">
+        <h3>GIF 动图</h3>
+        <p>选 2 张以上图片按顺序逐帧播放</p>
+        <div class="row">
+          <button class="ghost mini" onclick="document.getElementById('gifFile').click()">选择帧</button>
+          <input type="file" id="gifFile" class="file-in" accept="image/*" multiple>
+          <label style="margin:0">帧间隔(ms)</label><input type="number" id="gifDur" value="600" min="80" max="5000">
+          <button class="mini" onclick="makeGif()">合成 GIF</button>
+        </div>
+      </div>
+      <div class="tool">
+        <h3>贴纸导出</h3>
+        <p>把当前预览图导出成正方形微信贴纸</p>
+        <div class="row">
+          <select id="stickerSize">
+            <option value="240">240 × 240</option>
+            <option value="480">480 × 480</option>
+          </select>
+          <button class="mini" onclick="makeSticker()">导出贴纸</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div>
@@ -100,7 +160,9 @@
         <img id="preview" src="" alt="" style="display:none">
         <a class="dl" id="dl" style="display:none" download>⬇ 下载这张表情包</a>
       </div>
-      <h2 style="margin-top:20px">近期作品</h2>
+      <h2 style="margin-top:20px">作品库（勾选后可拼接 · ★ 收藏）
+        <button class="ghost mini" style="float:right" onclick="toggleFavOnly()" id="favBtn">只看收藏</button>
+      </h2>
       <div class="history" id="history"></div>
     </div>
   </div>
@@ -109,12 +171,14 @@
 <script>
 let currentTpl = "smile";
 let uploadMode = false;
+let favOnly = false;
+const selected = new Set();
 
 async function loadHealth(){
   try{
     const r = await fetch('/api/health'); const d = await r.json();
     const el = document.getElementById('llmStatus');
-    if(d.llm_online){ el.innerHTML = '模型 <b style="color:#5dd39e">'+d.llm_model+'</b> 在线'; }
+    if(d.llm_online){ el.innerHTML = '模型 <b style="color:#5dd39e">'+d.llm_model+'</b> 在线 · 模板 '+d.templates+' · 作品 '+d.history; }
     else{ el.innerHTML = '模型离线，使用内置文案'; el.style.color='#ff6b6b'; }
   }catch(e){ document.getElementById('llmStatus').textContent='服务连接失败'; }
 }
@@ -124,17 +188,26 @@ async function loadTemplates(){
   const g = document.getElementById('tplGrid'); g.innerHTML='';
   d.templates.forEach(t=>{
     const div = document.createElement('div');
-    div.className = 'tpl'+(t.id===currentTpl&&!uploadMode?' active':'');
-    div.innerHTML = `<img src="${t.url}"><span>${t.label}</span>`;
+    div.className = 'tpl'+(t.custom?' custom':'')+(t.id===currentTpl&&!uploadMode?' active':'');
+    div.innerHTML = `<img src="${t.url}"><span>${t.label}</span>` +
+      (t.custom ? `<button class="del" title="删除模板">×</button>` : '');
     div.onclick = ()=>{ currentTpl=t.id; uploadMode=false; markActive(t.id); };
+    const del = div.querySelector('.del');
+    if(del) del.onclick = (e)=>{ e.stopPropagation(); delTemplate(t.id, t.label); };
     g.appendChild(div);
   });
 }
 function markActive(id){
-  document.querySelectorAll('.tpl').forEach((el,i)=>{
-    const lbl = el.querySelector('span').textContent;
+  document.querySelectorAll('.tpl').forEach(el=>{
     el.classList.toggle('active', el.querySelector('img').src.endsWith('/'+id+'.png'));
   });
+}
+
+async function delTemplate(id, label){
+  if(!confirm('删除模板「'+label+'」？')) return;
+  const r = await fetch('/api/templates/'+id, {method:'DELETE'});
+  const d = await r.json();
+  if(d.ok){ if(currentTpl===id) currentTpl='smile'; loadTemplates(); setStatus('模板已删除'); }
 }
 
 document.getElementById('file').addEventListener('change', e=>{
@@ -143,6 +216,19 @@ document.getElementById('file').addEventListener('change', e=>{
   document.querySelectorAll('.tpl').forEach(el=>el.classList.remove('active'));
   document.getElementById('drop').textContent = '已选择：'+f.name+'（生成时使用此图）';
   window._uploadFile = f;
+});
+
+document.getElementById('tplFile').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const fd = new FormData(); fd.append('file', f);
+  fd.append('label', document.getElementById('tplLabel').value.trim());
+  setStatus('模板入库中…');
+  const r = await fetch('/api/templates/upload', {method:'POST', body:fd});
+  const d = await r.json();
+  if(d.ok){ currentTpl=d.id; uploadMode=false; document.getElementById('tplLabel').value='';
+    loadTemplates(); setStatus('模板「'+d.label+'」已加入模板库'); }
+  else setStatus('模板入库失败', true);
+  e.target.value='';
 });
 
 async function fetchJson(url, body, ms){
@@ -171,7 +257,7 @@ async function suggest(){
     catch(e){ err = e; if(i===0) setStatus('生成较慢，自动重试中…'); }
   }
   suggBusy = false; btn.disabled = false; btn.style.opacity = 1;
-  if(!d){ setStatus('文案生成失败：'+(err && err.name==='AbortError' ? '大模型响应超时，请重试' : (err?err.message:'网络异常'))); return; }
+  if(!d){ setStatus('文案生成失败：'+(err && err.name==='AbortError' ? '大模型响应超时，请重试' : (err?err.message:'网络异常')), true); return; }
   const box = document.getElementById('sugg'); box.innerHTML='';
   (d.suggestions||[]).forEach(s=>{
     const div = document.createElement('div'); div.className='item';
@@ -182,28 +268,27 @@ async function suggest(){
   setStatus(d.source==='llm' ? '由本地大模型生成 ✨' : '大模型不可用，已用内置文案');
 }
 
+function styleForm(base){
+  base.append('top_text', v('topText')); base.append('bottom_text', v('bottomText'));
+  base.append('center_text', v('centerText')); base.append('font_size', v('fontSize'));
+  base.append('text_color', v('textColor')); base.append('outline_color', v('outlineColor'));
+  return base;
+}
+
 async function makeMeme(){
   const fd = new FormData();
+  let url;
   if(uploadMode && window._uploadFile){
     fd.append('file', window._uploadFile);
-    const r = await fetch('/api/meme/upload', {method:'POST', body:buildForm(fd)});
-    show(r);
+    url = '/api/meme/upload';
   }else{
     fd.append('template', currentTpl);
-    const r = await fetch('/api/meme/create', {method:'POST', body:buildForm(fd)});
-    show(r);
+    url = '/api/meme/create';
   }
-  function buildForm(base){
-    base.append('top_text', v('topText')); base.append('bottom_text', v('bottomText'));
-    base.append('center_text', v('centerText')); base.append('font_size', v('fontSize'));
-    base.append('text_color', v('textColor')); base.append('outline_color', v('outlineColor'));
-    return base;
-  }
-  async function show(r){
-    const d = await r.json();
-    if(d.ok){ setPreview(d.url); refreshHistory(); setStatus('生成完成'); }
-    else setStatus('生成失败');
-  }
+  const r = await fetch(url, {method:'POST', body:styleForm(fd)});
+  const d = await r.json();
+  if(d.ok){ setPreview(d.url); setStatus('生成完成'); }
+  else setStatus('生成失败', true);
 }
 
 async function makeText(){
@@ -212,32 +297,95 @@ async function makeText(){
   const fd = new FormData(); fd.append('text', t); fd.append('font_size', 88);
   const r = await fetch('/api/meme/text', {method:'POST', body:fd});
   const d = await r.json();
-  if(d.ok){ setPreview(d.url); refreshHistory(); setStatus('生成完成'); }
+  if(d.ok) setPreview(d.url);
+}
+
+async function composeMeme(){
+  if(selected.size < 2){ setStatus('先在作品库勾选至少 2 张', true); return; }
+  const fd = new FormData();
+  fd.append('ids', [...selected].join(','));
+  fd.append('mode', v('composeMode'));
+  fd.append('cols', v('composeCols'));
+  setStatus('拼接中…');
+  const r = await fetch('/api/meme/compose', {method:'POST', body:fd});
+  const d = await r.json();
+  if(d.ok){ setPreview(d.url); setStatus('已拼接 '+d.count+' 张'); }
+  else setStatus('拼接失败', true);
+}
+
+document.getElementById('gifFile').addEventListener('change', e=>{
+  window._gifFiles = [...e.target.files];
+  setStatus(window._gifFiles.length ? '已选 '+window._gifFiles.length+' 帧' : '');
+});
+
+async function makeGif(){
+  const fs = window._gifFiles || [];
+  if(fs.length < 2){ setStatus('GIF 至少选 2 张图', true); return; }
+  const fd = new FormData();
+  fs.forEach(f=>fd.append('files', f));
+  fd.append('duration', v('gifDur'));
+  setStatus('GIF 合成中…');
+  const r = await fetch('/api/meme/gif', {method:'POST', body:fd});
+  const d = await r.json();
+  if(d.ok){ setPreview(d.url); setStatus('GIF 完成，共 '+d.frames+' 帧'); }
+  else setStatus('GIF 合成失败', true);
+}
+
+async function makeSticker(){
+  if(!window._previewUrl){ setStatus('先生成一张表情包', true); return; }
+  const fd = new FormData(); fd.append('url', window._previewUrl); fd.append('size', v('stickerSize'));
+  const r = await fetch('/api/meme/sticker', {method:'POST', body:fd});
+  const d = await r.json();
+  if(d.ok){ setPreview(d.url); setStatus('贴纸已导出'); }
+  else setStatus('贴纸导出失败', true);
 }
 
 function v(id){ return document.getElementById(id).value; }
 function setPreview(url){
+  window._previewUrl = url;
   const img = document.getElementById('preview');
   img.src = url + '?t=' + Date.now(); img.style.display='block';
   const dl = document.getElementById('dl'); dl.href = url; dl.style.display='inline';
+  refreshHistory();
 }
-function setStatus(s){ document.getElementById('status').textContent = s; }
+function setStatus(s, bad){
+  const el = document.getElementById('status');
+  el.textContent = s; el.style.color = bad ? '#ff6b6b' : '';
+}
 
 async function refreshHistory(){
-  // 通过模板目录无法枚举作品，用本地记录
-  const hist = JSON.parse(localStorage.getItem('meme_hist')||'[]');
+  const r = await fetch('/api/history?limit=24'+(favOnly?'&fav=1':''));
+  const d = await r.json();
   const box = document.getElementById('history'); box.innerHTML='';
-  hist.slice(-12).reverse().forEach(u=>{
-    const img = document.createElement('img'); img.src=u;
-    img.onclick=()=>setPreview(u); box.appendChild(img);
+  (d.history||[]).forEach(rec=>{
+    const cell = document.createElement('div');
+    cell.className = 'hcell'+(selected.has(rec.id)?' sel':'');
+    cell.innerHTML = `<img src="${rec.url}"><div class="bar">
+      <input type="checkbox" ${selected.has(rec.id)?'checked':''}>
+      <span class="fav${rec.fav?' on':''}">★</span>
+      <span>${rec.kind||''}</span>
+      <span class="x">删</span></div>`;
+    cell.querySelector('img').onclick = ()=>setPreview(rec.url);
+    cell.querySelector('input').onclick = (e)=>{
+      if(e.target.checked) selected.add(rec.id); else selected.delete(rec.id);
+      cell.classList.toggle('sel', e.target.checked);
+    };
+    cell.querySelector('.fav').onclick = async ()=>{
+      await fetch('/api/history/'+rec.id+'/fav', {method:'POST'}); refreshHistory();
+    };
+    cell.querySelector('.x').onclick = async ()=>{
+      if(!confirm('删除这张作品？')) return;
+      await fetch('/api/history/'+rec.id, {method:'DELETE'});
+      selected.delete(rec.id); refreshHistory(); loadHealth();
+    };
+    box.appendChild(cell);
   });
 }
-const _setPreview = setPreview;
-setPreview = function(url){
-  const hist = JSON.parse(localStorage.getItem('meme_hist')||'[]');
-  hist.push(url); localStorage.setItem('meme_hist', JSON.stringify(hist.slice(-50)));
-  _setPreview(url); refreshHistory();
-};
+function toggleFavOnly(){
+  favOnly = !favOnly;
+  document.getElementById('favBtn').textContent = favOnly ? '全部作品' : '只看收藏';
+  refreshHistory();
+}
 
 loadHealth(); loadTemplates(); refreshHistory();
 </script>
