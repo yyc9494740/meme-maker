@@ -23,6 +23,8 @@ license: mit
 - **14 个内置手绘模板**：笑脸 / 酷 / 生气 / 哭哭 / 无语 / 害羞 / 惊讶 / 阴阳 / 困 / 思考 / 裂开 / 点赞 / 渐变 / 空白
 - **自定义模板**：上传自己的底图作为模板，持久化保存，可删除
 - **大模型一键配文**：输入主题，本地大模型生成上下句梗文案（OpenAI 兼容 `/v1/chat/completions`，兼容 Ollama `/v1`），不可用时自动降级内置文案
+- **🎁 一键出套装**：输入主题直接批量出图——大模型配文后逐条按情绪关键词自动匹配模板（难→哭哭、摸鱼→困、裂→裂开…），一次生成整套表情包并全部入库
+- **滤镜特效**：黑白 / 马赛克 / 高饱和 / 模糊 / 复古 / 负片，作用于底图、文字后叠加保持清晰，实时预览同步生效
 - **上传自己的图片**：照片 / 表情包加字
 - **样式控制**：上 / 下 / 中心文字、字号、文字色、描边色，逐字中文换行
 - **实时预览画布**：置顶吸附，输入文字 / 点模板即时刷新（服务端同款渲染，不入库）；「生成表情包」才存入作品库
@@ -110,10 +112,11 @@ curl -X POST "https://www.modelscope.cn/openapi/v1/studios/<用户名>/meme-make
 
 | 端点 | 方法 | 说明 |
 |---|---|---|
-| `/api/meme/create` | POST | 模板加字（template / top_text / bottom_text / center_text / font_size / text_color / outline_color） |
+| `/api/meme/create` | POST | 模板加字（template / top_text / bottom_text / center_text / font_size / text_color / outline_color / filt） |
 | `/api/meme/upload` | POST | 上传图片加字（multipart：file + 样式参数） |
 | `/api/meme/preview` | POST | 实时预览（同 create / upload 参数，仅渲染返回 PNG，不入库不落盘） |
 | `/api/meme/text` | POST | 纯文字大字报（text / font_size） |
+| `/api/meme/batch` | POST | 一键出套装（theme / count；大模型配文 + 情绪关键词自动匹配模板，批量出图入库） |
 | `/api/meme/compose` | POST | 拼图（ids 逗号分隔 / mode=vertical\|grid / cols / gap） |
 | `/api/meme/gif` | POST | 多帧 GIF（files 多文件 / duration 每帧毫秒） |
 | `/api/meme/sticker` | POST | 贴纸导出（url / size / bg） |

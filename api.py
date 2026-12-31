@@ -63,11 +63,17 @@ def _style(top_text, bottom_text, center_text, font_size, text_color, outline_co
                 font_size=font_size, color=text_color, outline=outline_color)
 
 
+def _finish(img: Image.Image, filt: str, style: dict) -> Image.Image:
+    """滤镜 → 加字，返回成品图"""
+    img = core.apply_filter(img, filt)
+    return core.overlay_text(img, **style)
+
+
 @router.get("/api/health")
 def health():
     return {
         "status": "ok",
-        "version": "2.0",
+        "version": "2.1",
         "llm_enabled": llm.enabled,
         "llm_url": llm.base,
         "llm_model": llm.model,
@@ -127,13 +133,14 @@ def template_delete(tpl_id: str):
 def create(template: str = Form("blank"), top_text: str = Form(""),
            bottom_text: str = Form(""), center_text: str = Form(""),
            font_size: int = Form(64), text_color: str = Form("#FFFFFF"),
-           outline_color: str = Form("#000000")):
+           outline_color: str = Form("#000000"), filt: str = Form("none")):
     img = _render_base(template)
-    img = core.overlay_text(img, **_style(top_text, bottom_text, center_text,
-                                          font_size, text_color, outline_color))
+    img = _finish(img, filt, _style(top_text, bottom_text, center_text,
+                                    font_size, text_color, outline_color))
     url = _save(img)
     store.add_history(url, "create", template=template, top=top_text,
-                      bottom=bottom_text, center=center_text, font_size=font_size)
+                      bottom=bottom_text, center=center_text, font_size=font_size,
+                      filter=filt if filt != "none" else "")
     return {"ok": True, "url": url}
 
 
@@ -141,18 +148,19 @@ def create(template: str = Form("blank"), top_text: str = Form(""),
 def upload(file: UploadFile = File(...), top_text: str = Form(""),
            bottom_text: str = Form(""), center_text: str = Form(""),
            font_size: int = Form(64), text_color: str = Form("#FFFFFF"),
-           outline_color: str = Form("#000000")):
+           outline_color: str = Form("#000000"), filt: str = Form("none")):
     try:
         img = Image.open(io.BytesIO(file.file.read())).convert("RGB")
     except UnidentifiedImageError:
         raise HTTPException(400, "无法识别的图片文件")
     if max(img.size) > 2000:
         img.thumbnail((2000, 2000))
-    img = core.overlay_text(img, **_style(top_text, bottom_text, center_text,
-                                          font_size, text_color, outline_color))
+    img = _finish(img, filt, _style(top_text, bottom_text, center_text,
+                                    font_size, text_color, outline_color))
     url = _save(img)
     store.add_history(url, "upload", top=top_text, bottom=bottom_text,
-                      center=center_text, font_size=font_size)
+                      center=center_text, font_size=font_size,
+                      filter=filt if filt != "none" else "")
     return {"ok": True, "url": url}
 
 
@@ -160,7 +168,8 @@ def upload(file: UploadFile = File(...), top_text: str = Form(""),
 def preview(file: UploadFile = File(None), template: str = Form("blank"),
             top_text: str = Form(""), bottom_text: str = Form(""),
             center_text: str = Form(""), font_size: int = Form(64),
-            text_color: str = Form("#FFFFFF"), outline_color: str = Form("#000000")):
+            text_color: str = Form("#FFFFFF"), outline_color: str = Form("#000000"),
+            filt: str = Form("none")):
     """实时预览：渲染同款效果但不入库、不落盘"""
     if file is not None:
         try:
@@ -171,8 +180,8 @@ def preview(file: UploadFile = File(None), template: str = Form("blank"),
             img.thumbnail((2000, 2000))
     else:
         img = _render_base(template)
-    img = core.overlay_text(img, **_style(top_text, bottom_text, center_text,
-                                          font_size, text_color, outline_color))
+    img = _finish(img, filt, _style(top_text, bottom_text, center_text,
+                                    font_size, text_color, outline_color))
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return Response(content=buf.getvalue(), media_type="image/png",
@@ -185,6 +194,28 @@ def text(text: str = Form(...), font_size: int = Form(88)):
     url = _save(img)
     store.add_history(url, "text", center=text, font_size=font_size)
     return {"ok": True, "url": url}
+
+
+@router.post("/api/meme/batch")
+def meme_batch(theme: str = Form(...), count: int = Form(6)):
+    """一键出套装：大模型按主题配文，逐条按情绪关键词自动匹配模板批量出图入库"""
+    theme = theme.strip()
+    if not theme:
+        raise HTTPException(400, "主题不能为空")
+    count = max(2, min(count, 12))
+    suggestions = llm.suggest(theme, count)
+    items = []
+    for s in suggestions:
+        top, bottom = s.get("top", ""), s.get("bottom", "")
+        tpl = core.pick_template(top + " " + bottom)
+        img = _render_base(tpl)
+        img = core.overlay_text(img, top=top, bottom=bottom, font_size=56)
+        url = _save(img)
+        store.add_history(url, "batch", template=tpl, top=top, bottom=bottom,
+                          theme=theme)
+        items.append({"url": url, "template": tpl, "top": top, "bottom": bottom})
+    return {"ok": True, "source": "llm" if llm.enabled else "fallback",
+            "theme": theme, "items": items}
 
 
 # ---------------- 拼接 / GIF / 贴纸 ----------------

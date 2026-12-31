@@ -46,6 +46,11 @@
   .sugg .item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer}
   .sugg .item:hover{border-color:var(--accent)}
   .sugg .item b{color:var(--accent)}
+  .batch{display:flex; gap:8px; overflow-x:auto; margin-top:10px; padding-bottom:4px}
+  .batch .bcell{flex:0 0 auto; width:96px; cursor:pointer}
+  .batch .bcell img{width:96px; height:96px; object-fit:cover; border-radius:8px; border:1px solid var(--border); display:block; background:#000}
+  .batch .bcell:hover img{border-color:var(--accent)}
+  .batch .bcell span{display:block; font-size:11px; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .preview{display:flex; flex-direction:column; gap:12px; align-items:center}
   .preview img{max-width:100%; max-height:360px; border-radius:12px; border:1px solid var(--border); background:#000}
   .history{display:grid; grid-template-columns:repeat(auto-fill,minmax(126px,1fr)); gap:10px; margin-top:14px}
@@ -71,7 +76,7 @@
 <body>
 <div style="max-width:960px;margin:0 auto 18px">
   <h1>表情包工厂<span class="dot">·</span></h1>
-  <div class="sub">模板 / 上传加字 · 大模型配文 · 拼接 / GIF / 贴纸导出 · <span id="llmStatus">检测模型中…</span></div>
+  <div class="sub">模板 / 上传加字 · 大模型配文 · 滤镜 · 一键套装 · 拼接 / GIF / 贴纸导出 · <span id="llmStatus">检测模型中…</span></div>
 </div>
 
 <div class="layout">
@@ -104,8 +109,10 @@
       <div class="row">
         <input type="text" id="theme" placeholder="输入主题，如：上班、干饭、期末周" style="flex:1">
         <button class="pink" id="suggestBtn" onclick="suggest()">生成文案</button>
+        <button class="ghost" id="batchBtn" onclick="batchGen()">🎁 一键出套装</button>
       </div>
       <div class="sugg" id="sugg"></div>
+      <div class="batch" id="batchOut" style="display:none"></div>
     </div>
 
     <div class="panel" style="margin-top:16px">
@@ -117,6 +124,17 @@
         <div><label>字号</label><input type="number" id="fontSize" value="64" min="24" max="160"></div>
         <div><label>文字色</label><input type="color" id="textColor" value="#ffffff"></div>
         <div><label>描边色</label><input type="color" id="outlineColor" value="#000000"></div>
+        <div><label>滤镜</label>
+          <select id="filterSel">
+            <option value="none">无</option>
+            <option value="gray">黑白</option>
+            <option value="pixel">马赛克</option>
+            <option value="saturate">高饱和</option>
+            <option value="blur">模糊</option>
+            <option value="retro">复古</option>
+            <option value="invert">负片</option>
+          </select>
+        </div>
       </div>
       <div class="row" style="margin-top:16px">
         <button onclick="makeMeme()">🎨 生成表情包</button>
@@ -276,10 +294,40 @@ async function suggest(){
   setStatus(d.source==='llm' ? '由本地大模型生成 ✨' : '大模型不可用，已用内置文案');
 }
 
+let batchBusy = false;
+async function batchGen(){
+  const theme = document.getElementById('theme').value.trim();
+  if(!theme){ setStatus('请先输入主题，如：上班、干饭'); return; }
+  if(batchBusy) return;
+  batchBusy = true;
+  const btn = document.getElementById('batchBtn');
+  btn.disabled = true; btn.style.opacity = .55;
+  const fd = new FormData(); fd.append('theme', theme); fd.append('count', 6);
+  setStatus('一键出套装：配文 + 匹配模板 + 批量出图中…');
+  let d = null, err = null;
+  for(let i=0; i<2 && !d; i++){
+    try{ d = await fetchJson('/api/meme/batch', fd, 150000); }
+    catch(e){ err = e; if(i===0) setStatus('生成较慢，自动重试中…'); }
+  }
+  batchBusy = false; btn.disabled = false; btn.style.opacity = 1;
+  if(!d){ setStatus('套装生成失败：'+(err && err.name==='AbortError' ? '大模型响应超时，请重试' : (err?err.message:'网络异常')), true); return; }
+  const box = document.getElementById('batchOut'); box.innerHTML=''; box.style.display='flex';
+  (d.items||[]).forEach(it=>{
+    const cell = document.createElement('div'); cell.className='bcell';
+    cell.innerHTML = `<img src="${it.url}"><span title="${it.top}｜${it.bottom}">${it.top}${it.bottom?'｜'+it.bottom:''}</span>`;
+    cell.onclick = ()=>setPreview(it.url);
+    box.appendChild(cell);
+  });
+  setStatus('已出 '+(d.items||[]).length+' 张套装并全部入库，点缩略图可放大'
+    +(d.source==='fallback' ? '（大模型不可用，已用内置文案）' : ' ✨'));
+  refreshHistory();
+}
+
 function styleForm(base){
   base.append('top_text', v('topText')); base.append('bottom_text', v('bottomText'));
   base.append('center_text', v('centerText')); base.append('font_size', v('fontSize'));
   base.append('text_color', v('textColor')); base.append('outline_color', v('outlineColor'));
+  base.append('filt', v('filterSel'));
   return base;
 }
 
@@ -418,8 +466,9 @@ function toggleFavOnly(){
   refreshHistory();
 }
 
-['topText','bottomText','centerText','fontSize','textColor','outlineColor']
+['topText','bottomText','centerText','fontSize','textColor','outlineColor','filterSel']
   .forEach(id=>document.getElementById(id).addEventListener('input', schedulePreview));
+document.getElementById('filterSel').addEventListener('change', schedulePreview);
 loadHealth(); loadTemplates(); refreshHistory(); doPreview();
 </script>
 </body>

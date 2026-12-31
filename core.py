@@ -1,7 +1,7 @@
-"""表情包渲染引擎：内置模板绘制 + 文字叠加 + 多图拼接 / GIF / 贴纸导出"""
+"""表情包渲染引擎：内置模板绘制 + 文字叠加 + 滤镜 + 多图拼接 / GIF / 贴纸导出"""
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 from config import Config
 
@@ -80,6 +80,72 @@ def overlay_text(img: Image.Image, top="", bottom="", center="",
         _draw_block(draw, center, font, (h - n * lh) // 2, cx, color, outline, sw, max_w)
 
     return img
+
+
+# ---------------- 滤镜效果（作用于底图，文字后叠加保持清晰） ----------------
+
+FILTERS = {
+    "none": "无",
+    "gray": "黑白",
+    "pixel": "马赛克",
+    "saturate": "高饱和",
+    "blur": "模糊",
+    "retro": "复古",
+    "invert": "负片",
+}
+
+
+def apply_filter(img: Image.Image, name: str) -> Image.Image:
+    """按名称对底图应用滤镜；未知名称原样返回"""
+    if not name or name == "none" or name not in FILTERS:
+        return img
+    img = img.convert("RGB")
+    w, h = img.size
+    if name == "gray":
+        return ImageOps.grayscale(img).convert("RGB")
+    if name == "invert":
+        return ImageOps.invert(img)
+    if name == "pixel":  # 马赛克：先缩样再 nearest 放大
+        cell = max(4, min(w, h) // 28)
+        small = img.resize((max(1, w // cell), max(1, h // cell)), Image.BOX)
+        return small.resize((w, h), Image.NEAREST)
+    if name == "saturate":
+        return ImageEnhance.Color(img).enhance(1.9)
+    if name == "blur":
+        return img.filter(ImageFilter.GaussianBlur(radius=max(2, min(w, h) // 90)))
+    if name == "retro":  # 复古 sepia：灰度映射到暖棕双色调
+        gray = ImageOps.grayscale(img)
+        out = ImageOps.colorize(gray, "#3a2a18", "#f6e7c6")
+        return ImageEnhance.Contrast(out).enhance(1.05)
+    return img
+
+
+# ---------------- 文案 → 模板自动匹配（一键套装用） ----------------
+
+EMOTION_TPL = [
+    (("哭", "泪", "难", "惨", "破防", "emo", "委屈", "心碎"), "cry"),
+    (("裂", "崩", "疯", "炸", "无语问", "谢了"), "boom"),
+    (("生气", "气死", "怒", "火大", "烦", "暴躁", "火气"), "angry"),
+    (("困", "睡", "累", "乏", "摸鱼"), "sleepy"),
+    (("惊", "震惊", "！？", "?!", "意外"), "wow"),
+    (("想", "疑", "？", "?", "思考"), "think"),
+    (("无语", "服了", "汗", "躺"), "flat"),
+    (("羞", "喜欢", "爱", "心动", "比心"), "blush"),
+    (("阴阳", "嘲讽", "哦，", "呵呵", "就这"), "smug"),
+    (("酷", "帅", "淡定", "稳", "赢"), "cool"),
+    (("棒", "牛", "赞", "冲", "加油", "开心", "快乐", "笑", "嗨", "爽", "元气", "满满"), "smile"),
+]
+
+DEFAULT_TPL = "smile"
+
+
+def pick_template(text: str) -> str:
+    """按文案关键词匹配情绪模板，命中不了用默认笑脸"""
+    t = text or ""
+    for keys, tpl in EMOTION_TPL:
+        if any(k in t for k in keys):
+            return tpl
+    return DEFAULT_TPL
 
 
 # ---------------- 内置模板 ----------------
