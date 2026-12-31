@@ -6,9 +6,11 @@ class Config:
     HOST = os.getenv("MEME_HOST", "0.0.0.0")
     PORT = int(os.getenv("MEME_PORT", "8081"))
 
-    # 本地大模型（OpenAI 兼容端点，只填 host:port，代码内部拼接 /v1/...）
+    # 大模型（OpenAI 兼容端点；LLM_API_URL 可填 host:port 或完整 URL，代码内部拼接 /v1/...）
+    # 云端可用魔搭免费 API-Inference：LLM_API_URL=https://api-inference.modelscope.cn
     LLM_API_URL = os.getenv("LLM_API_URL", "http://192.168.1.6:8080")
     LLM_MODEL = os.getenv("LLM_MODEL", "swift-1.5-iq3_xxs")
+    LLM_API_KEY = os.getenv("LLM_API_KEY", "")
     LLM_ENABLED = os.getenv("LLM_ENABLED", "1") == "1"
     LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "120"))
 

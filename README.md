@@ -62,7 +62,7 @@ docker run -d --name meme-maker -p 7860:7860 \
 
 1. 在 [modelscope.cn/studios](https://www.modelscope.cn/studios) 创建创空间，SDK 选 **Docker**
 2. 把本目录代码推送到创空间仓库 `master` 分支（git 地址形如 `https://oauth2:<Access Token>@www.modelscope.cn/studios/<用户名>/<空间名>.git`；token 用 credential helper 传入，别写进 remote URL）
-3. 创空间「设置 → 环境变量」建议设 `LLM_ENABLED=0`：内网大模型在云端不可达，配文自动降级内置文案；如有公网可达的 OpenAI 兼容 API，改设 `LLM_API_URL` / `LLM_MODEL` 并保持 `LLM_ENABLED=1`
+3. 创空间「设置 → 环境变量」：配文大模型二选一——`LLM_ENABLED=0` 只用内置文案；或接魔搭免费 [API-Inference](https://www.modelscope.cn/docs/model-service/API-Inference/intro)：设 `LLM_API_URL=https://api-inference.modelscope.cn`、`LLM_MODEL=模型页完整 ID`（如 `Qwen/Qwen3.8-Flash-Next`），魔搭 Token 存**密钥（Secrets）**`LLM_API_KEY`，`LLM_ENABLED=1`。免费额度每日有限，超限时配文自动回退内置文案
 4. 点「上线」，在设置页查看构建 / 运行日志
 
 **更新已上线的空间**：创空间仓库历史独立，推「单提交快照」最稳（全量历史推送可能被服务端断开，且平台禁止 force push）：
@@ -83,8 +83,9 @@ curl -X POST "https://www.modelscope.cn/openapi/v1/studios/<用户名>/meme-make
 |---|---|---|
 | `MEME_HOST` | `0.0.0.0` | 监听地址 |
 | `MEME_PORT` | `8081`（Docker 镜像内为 `7860`） | 端口 |
-| `LLM_API_URL` | `http://192.168.1.6:8080` | 本地大模型地址（只填 host:port，代码内部拼接 `/v1`） |
-| `LLM_MODEL` | `swift-1.5-iq3_xxs` | 模型名 |
+| `LLM_API_URL` | `http://192.168.1.6:8080` | 大模型地址（host:port 或完整 URL，代码内部拼接 `/v1`；云端可用 `https://api-inference.modelscope.cn`） |
+| `LLM_MODEL` | `swift-1.5-iq3_xxs` | 模型名（魔搭 API-Inference 需模型页完整 ID，如 `Qwen/Qwen3.8-Flash-Next`） |
+| `LLM_API_KEY` | 空 | API 密钥（`Bearer` 头发送；云端接魔搭免费 API-Inference 时必填，存创空间 Secrets） |
 | `LLM_ENABLED` | `1` | 设为 `0` 关闭大模型，仅用内置文案 |
 | `LLM_TIMEOUT` | `120` | 大模型请求超时（秒） |
 | `MEME_OUTPUT_DIR` | `/output`；创空间检测到 `/mnt/workspace` 时自动改用 `/mnt/workspace/memes` | 图片输出目录 |

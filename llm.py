@@ -20,9 +20,10 @@ class LLMClient:
         self.base = Config.LLM_API_URL.rstrip("/")
         self.model = Config.LLM_MODEL
         self.enabled = Config.LLM_ENABLED
+        self.headers = {"Authorization": f"Bearer {Config.LLM_API_KEY}"} if Config.LLM_API_KEY else {}
 
     def models(self):
-        r = requests.get(f"{self.base}/v1/models", timeout=15)
+        r = requests.get(f"{self.base}/v1/models", timeout=15, headers=self.headers)
         r.raise_for_status()
         return [m.get("id") for m in r.json().get("data", [])]
 
@@ -42,7 +43,7 @@ class LLMClient:
             "stream": False,
         }
         r = requests.post(f"{self.base}/v1/chat/completions", json=payload,
-                          timeout=Config.LLM_TIMEOUT)
+                          timeout=Config.LLM_TIMEOUT, headers=self.headers)
         r.raise_for_status()
         data = r.json()
         return data["choices"][0]["message"]["content"]
