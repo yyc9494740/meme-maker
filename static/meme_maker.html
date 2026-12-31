@@ -8,6 +8,8 @@
   :root{
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --border:#2a2f3a;
     --text:#e8eaf0; --muted:#8b93a3; --accent:#6c8cff; --accent2:#f06095;
+    /* 按钮底色用加深版，保证白字 4.5:1 对比度（WCAG AA）；--accent/--accent2 仍用于深色底上的文字与边框 */
+    --accent-btn:#3f69fe; --accent2-btn:#e61562;
   }
   *{box-sizing:border-box; margin:0; padding:0}
   body{background:var(--bg); color:var(--text); font-family:"WenQuanYi Micro Hei","PingFang SC","Microsoft YaHei",sans-serif; min-height:100vh; padding:24px}
@@ -31,10 +33,10 @@
   input[type=color]{width:44px; height:32px; border:1px solid var(--border); border-radius:6px; background:var(--panel2); padding:2px; cursor:pointer}
   select{background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px}
   .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-  button{background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-size:14px; cursor:pointer; font-weight:600}
+  button{background:var(--accent-btn); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-size:14px; cursor:pointer; font-weight:600}
   button:hover{filter:brightness(1.12)}
   button.ghost{background:var(--panel2); border:1px solid var(--border); color:var(--text); font-weight:400}
-  button.pink{background:var(--accent2)}
+  button.pink{background:var(--accent2-btn)}
   button.mini{padding:5px 10px; font-size:12px; font-weight:400}
   .sugg{display:flex; flex-direction:column; gap:6px; margin-top:10px}
   .sugg .item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer}
@@ -157,7 +159,7 @@
     <div class="panel">
       <h2>预览</h2>
       <div class="preview">
-        <img id="preview" src="" alt="" style="display:none">
+        <img id="preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none">
         <a class="dl" id="dl" style="display:none" download>⬇ 下载这张表情包</a>
       </div>
       <h2 style="margin-top:20px">作品库（勾选后可拼接 · ★ 收藏）
