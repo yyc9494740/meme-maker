@@ -1,24 +1,48 @@
 # 表情包工厂 (Meme Maker)
 
-本地部署的表情包制作 Web 应用：FastAPI 后端 + 原生前端，接入本地 OpenAI 兼容大模型一键配文。
+![CI](https://github.com/yyc9494740/meme-maker/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-%E2%9C%94-009688)
+![Pillow](https://img.shields.io/badge/Pillow-%E2%9C%94-yellowgreen)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+本地部署的表情包制作 Web 应用：**FastAPI 后端 + 原生前端**，接入本地 OpenAI 兼容大模型一键配文。零前端框架、零构建步骤，`python3 run.py` 即可跑起来。
 
 ## 界面预览
 
 ![表情包工厂 UI](docs/ui.png)
 
 ## 功能
-- **8 个内置模板**：笑脸 / 酷 / 生气 / 哭哭 / 无语 / 害羞 / 渐变 / 空白
-- **大模型一键配文**：输入主题，本地大模型生成上下句梗文案（OpenAI 兼容 `/v1/chat/completions`，兼容 Ollama `/v1`）
+
+- **14 个内置手绘模板**：笑脸 / 酷 / 生气 / 哭哭 / 无语 / 害羞 / 惊讶 / 阴阳 / 困 / 思考 / 裂开 / 点赞 / 渐变 / 空白
+- **自定义模板**：上传自己的底图作为模板，持久化保存，可删除
+- **大模型一键配文**：输入主题，本地大模型生成上下句梗文案（OpenAI 兼容 `/v1/chat/completions`，兼容 Ollama `/v1`），不可用时自动降级内置文案
 - **上传自己的图片**：照片 / 表情包加字
 - **样式控制**：上 / 下 / 中心文字、字号、文字色、描边色，逐字中文换行
-- **纯文字大字报**模式、生成历史、下载
+- **纯文字大字报**、**多作品拼图**（上下对比条 / 九宫格）、**多帧 GIF**、**微信贴纸导出**（默认 240×240）
+- **生成历史**：自动记录、收藏、删除，JSON 持久化重启不丢
 
 ## 快速开始
 
+### 直接运行
+
 ```bash
 pip install fastapi uvicorn pillow python-multipart requests
+# 中文渲染需要中文字体（Debian/Ubuntu）：
+sudo apt-get install -y fonts-wqy-zenhei
+
 python3 run.py
 # 打开 http://<主机IP>:8081
+```
+
+### Docker
+
+```bash
+docker build -t meme-maker .
+docker run -d --name meme-maker -p 8081:8081 \
+  -e LLM_API_URL=http://host.docker.internal:8080 \
+  -v meme-output:/output \
+  meme-maker
 ```
 
 ## 配置（环境变量）
@@ -29,19 +53,73 @@ python3 run.py
 | `MEME_PORT` | `8081` | 端口 |
 | `LLM_API_URL` | `http://192.168.1.6:8080` | 本地大模型地址（只填 host:port，代码内部拼接 `/v1`） |
 | `LLM_MODEL` | `swift-1.5-iq3_xxs` | 模型名 |
-| `LLM_ENABLED` | `1` | 关闭后仅用内置文案 |
+| `LLM_ENABLED` | `1` | 设为 `0` 关闭大模型，仅用内置文案 |
+| `LLM_TIMEOUT` | `120` | 大模型请求超时（秒） |
 | `MEME_OUTPUT_DIR` | `/output` | 图片输出目录 |
 
 ## API
 
+### 页面
+
+| 端点 | 说明 |
+|---|---|
+| `GET /` | 主界面（`static/meme_maker.html`） |
+
+### 模板
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/templates` | GET | 模板列表（内置 + 自定义） |
+| `/api/templates/upload` | POST | 上传自定义模板（multipart：file / label） |
+| `/api/templates/{tpl_id}` | DELETE | 删除自定义模板 |
+
+### 生成
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/meme/create` | POST | 模板加字（template / top_text / bottom_text / center_text / font_size / text_color / outline_color） |
+| `/api/meme/upload` | POST | 上传图片加字（multipart：file + 样式参数） |
+| `/api/meme/text` | POST | 纯文字大字报（text / font_size） |
+| `/api/meme/compose` | POST | 拼图（ids 逗号分隔 / mode=vertical\|grid / cols / gap） |
+| `/api/meme/gif` | POST | 多帧 GIF（files 多文件 / duration 每帧毫秒） |
+| `/api/meme/sticker` | POST | 贴纸导出（url / size / bg） |
+
+### 历史
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/history` | GET | 生成历史（limit / fav=1 只看收藏） |
+| `/api/history/{hid}/fav` | POST | 切换收藏 |
+| `/api/history/{hid}` | DELETE | 删除记录及文件 |
+
+### 大模型 / 系统
+
 | 端点 | 方法 | 说明 |
 |---|---|---|
 | `/api/health` | GET | 健康检查 + 大模型在线状态 |
-| `/api/templates` | GET | 模板列表 |
-| `/api/meme/create` | POST | 生成表情包（multipart：template / top_text / bottom_text / center_text / font_size / color / stroke） |
-| `/api/meme/upload` | POST | 上传图片加字 |
-| `/api/llm/suggest` | POST | 大模型文案建议（multipart：theme / count） |
+| `/api/llm/models` | GET | 大模型可用模型列表 |
+| `/api/llm/suggest` | POST | 文案建议（multipart：theme / count） |
+
+## 项目结构
+
+```
+├── run.py        # 入口：FastAPI 应用 + 静态文件 + /output 挂载
+├── api.py        # 全部 REST 路由
+├── core.py       # Pillow 绘图：模板、加字、拼图、GIF、贴纸
+├── llm.py        # OpenAI 兼容客户端 + 内置文案降级
+├── store.py      # 历史 / 自定义模板 JSON 持久化
+├── config.py     # 环境变量配置 + 中文字体探测
+├── static/       # 前端单页（原生 HTML/CSS/JS）
+├── docs/         # 文档与截图
+└── Dockerfile
+```
 
 ## 注意
+
 - 中文渲染需安装中文字体（如 `fonts-wqy-zenhei`），代码按候选路径自动探测
 - 大模型不可用时自动降级为内置文案，不影响出图
+- CI（GitHub Actions）每次 push 自动跑冒烟测试：起服务 → 健康检查 → 出图校验
+
+## 开源协议
+
+[MIT](LICENSE) © 2026 yyc9494740
