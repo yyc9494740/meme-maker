@@ -56,12 +56,24 @@ docker run -d --name meme-maker -p 7860:7860 \
 
 ### 部署到魔搭创空间
 
+已上线：**[yyc9494740/meme-maker](https://www.modelscope.cn/studios/yyc9494740/meme-maker)**（Docker SDK · 免费 CPU · 公开）。
+
 仓库可直接推送到 **Docker SDK** 创空间（Docker 类型需绑定阿里云账号并完成实名认证，见[官方文档](https://modelscope.cn/docs/studios/docker)）：
 
 1. 在 [modelscope.cn/studios](https://www.modelscope.cn/studios) 创建创空间，SDK 选 **Docker**
-2. 把本目录代码推送到创空间仓库 `master` 分支（git 地址形如 `https://oauth2:<Access Token>@www.modelscope.cn/studios/<用户名>/<空间名>.git`）
+2. 把本目录代码推送到创空间仓库 `master` 分支（git 地址形如 `https://oauth2:<Access Token>@www.modelscope.cn/studios/<用户名>/<空间名>.git`；token 用 credential helper 传入，别写进 remote URL）
 3. 创空间「设置 → 环境变量」建议设 `LLM_ENABLED=0`：内网大模型在云端不可达，配文自动降级内置文案；如有公网可达的 OpenAI 兼容 API，改设 `LLM_API_URL` / `LLM_MODEL` 并保持 `LLM_ENABLED=1`
 4. 点「上线」，在设置页查看构建 / 运行日志
+
+**更新已上线的空间**：创空间仓库历史独立，推「单提交快照」最稳（全量历史推送可能被服务端断开，且平台禁止 force push）：
+
+```bash
+git remote add modelscope https://www.modelscope.cn/studios/<用户名>/meme-maker.git
+C=$(git commit-tree master^{tree} -p "$(git ls-remote modelscope master | cut -f1)" -m "deploy: 更新")
+git push modelscope "$C:master"
+curl -X POST "https://www.modelscope.cn/openapi/v1/studios/<用户名>/meme-maker/deploy" \
+  -H "Authorization: Bearer <Access Token>"   # 或用设置页「重启创空间」按钮
+```
 
 数据自动写入持久化卷 `/mnt/workspace`（创空间重启不丢作品、模板）；本地 Docker 运行仍用 `/output`。
 
