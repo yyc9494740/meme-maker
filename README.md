@@ -1,7 +1,13 @@
+---
+chinese_name: 表情包工厂
+sdk: docker
+license: mit
+---
+
 # 表情包工厂 (Meme Maker)
 
 ![CI](https://github.com/yyc9494740/meme-maker/actions/workflows/ci.yml/badge.svg)
-![Python](https://img.shields.io/badge/python-3.11-blue)
+![Python](https://img.shields.io/badge/python-3.10-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-%E2%9C%94-009688)
 ![Pillow](https://img.shields.io/badge/Pillow-%E2%9C%94-yellowgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -40,23 +46,36 @@ python3 run.py
 
 ```bash
 docker build -t meme-maker .
-docker run -d --name meme-maker -p 8081:8081 \
+docker run -d --name meme-maker -p 7860:7860 \
   -e LLM_API_URL=http://host.docker.internal:8080 \
   -v meme-output:/output \
   meme-maker
 ```
+
+镜像按魔搭创空间要求监听 `7860`（平台规定端口不可改；8080 被平台进程占用）。
+
+### 部署到魔搭创空间
+
+仓库可直接推送到 **Docker SDK** 创空间（Docker 类型需绑定阿里云账号并完成实名认证，见[官方文档](https://modelscope.cn/docs/studios/docker)）：
+
+1. 在 [modelscope.cn/studios](https://www.modelscope.cn/studios) 创建创空间，SDK 选 **Docker**
+2. 把本目录代码推送到创空间仓库 `master` 分支（git 地址形如 `https://oauth2:<Access Token>@www.modelscope.cn/studios/<用户名>/<空间名>.git`）
+3. 创空间「设置 → 环境变量」建议设 `LLM_ENABLED=0`：内网大模型在云端不可达，配文自动降级内置文案；如有公网可达的 OpenAI 兼容 API，改设 `LLM_API_URL` / `LLM_MODEL` 并保持 `LLM_ENABLED=1`
+4. 点「上线」，在设置页查看构建 / 运行日志
+
+数据自动写入持久化卷 `/mnt/workspace`（创空间重启不丢作品、模板）；本地 Docker 运行仍用 `/output`。
 
 ## 配置（环境变量）
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
 | `MEME_HOST` | `0.0.0.0` | 监听地址 |
-| `MEME_PORT` | `8081` | 端口 |
+| `MEME_PORT` | `8081`（Docker 镜像内为 `7860`） | 端口 |
 | `LLM_API_URL` | `http://192.168.1.6:8080` | 本地大模型地址（只填 host:port，代码内部拼接 `/v1`） |
 | `LLM_MODEL` | `swift-1.5-iq3_xxs` | 模型名 |
 | `LLM_ENABLED` | `1` | 设为 `0` 关闭大模型，仅用内置文案 |
 | `LLM_TIMEOUT` | `120` | 大模型请求超时（秒） |
-| `MEME_OUTPUT_DIR` | `/output` | 图片输出目录 |
+| `MEME_OUTPUT_DIR` | `/output`；创空间检测到 `/mnt/workspace` 时自动改用 `/mnt/workspace/memes` | 图片输出目录 |
 
 ## API
 

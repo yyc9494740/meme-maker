@@ -12,7 +12,9 @@ class Config:
     LLM_ENABLED = os.getenv("LLM_ENABLED", "1") == "1"
     LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "120"))
 
-    OUTPUT_DIR = os.getenv("MEME_OUTPUT_DIR", "/output")
+    # 创空间运行时 /mnt/workspace 是持久化卷（存在则优先写入，重启不丢数据），否则回退 /output
+    _DEFAULT_OUTPUT = "/mnt/workspace/memes" if os.path.isdir("/mnt/workspace") else "/output"
+    OUTPUT_DIR = os.getenv("MEME_OUTPUT_DIR", _DEFAULT_OUTPUT)
     STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
     # 中文字体候选（按顺序探测，Path.exists 检查）
