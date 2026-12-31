@@ -19,6 +19,7 @@
 - **大模型一键配文**：输入主题，本地大模型生成上下句梗文案（OpenAI 兼容 `/v1/chat/completions`，兼容 Ollama `/v1`），不可用时自动降级内置文案
 - **上传自己的图片**：照片 / 表情包加字
 - **样式控制**：上 / 下 / 中心文字、字号、文字色、描边色，逐字中文换行
+- **实时预览画布**：置顶吸附，输入文字 / 点模板即时刷新（服务端同款渲染，不入库）；「生成表情包」才存入作品库
 - **纯文字大字报**、**多作品拼图**（上下对比条 / 九宫格）、**多帧 GIF**、**微信贴纸导出**（默认 240×240）
 - **生成历史**：自动记录、收藏、删除，JSON 持久化重启不丢
 
@@ -79,6 +80,7 @@ docker run -d --name meme-maker -p 8081:8081 \
 |---|---|---|
 | `/api/meme/create` | POST | 模板加字（template / top_text / bottom_text / center_text / font_size / text_color / outline_color） |
 | `/api/meme/upload` | POST | 上传图片加字（multipart：file + 样式参数） |
+| `/api/meme/preview` | POST | 实时预览（同 create / upload 参数，仅渲染返回 PNG，不入库不落盘） |
 | `/api/meme/text` | POST | 纯文字大字报（text / font_size） |
 | `/api/meme/compose` | POST | 拼图（ids 逗号分隔 / mode=vertical\|grid / cols / gap） |
 | `/api/meme/gif` | POST | 多帧 GIF（files 多文件 / duration 每帧毫秒） |

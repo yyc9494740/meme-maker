@@ -6,7 +6,7 @@ import uuid
 from typing import List
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 
 import core
@@ -154,6 +154,29 @@ def upload(file: UploadFile = File(...), top_text: str = Form(""),
     store.add_history(url, "upload", top=top_text, bottom=bottom_text,
                       center=center_text, font_size=font_size)
     return {"ok": True, "url": url}
+
+
+@router.post("/api/meme/preview")
+def preview(file: UploadFile = File(None), template: str = Form("blank"),
+            top_text: str = Form(""), bottom_text: str = Form(""),
+            center_text: str = Form(""), font_size: int = Form(64),
+            text_color: str = Form("#FFFFFF"), outline_color: str = Form("#000000")):
+    """实时预览：渲染同款效果但不入库、不落盘"""
+    if file is not None:
+        try:
+            img = Image.open(io.BytesIO(file.file.read())).convert("RGB")
+        except UnidentifiedImageError:
+            raise HTTPException(400, "无法识别的图片文件")
+        if max(img.size) > 2000:
+            img.thumbnail((2000, 2000))
+    else:
+        img = _render_base(template)
+    img = core.overlay_text(img, **_style(top_text, bottom_text, center_text,
+                                          font_size, text_color, outline_color))
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return Response(content=buf.getvalue(), media_type="image/png",
+                    headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/meme/text")

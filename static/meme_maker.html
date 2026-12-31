@@ -16,9 +16,13 @@
   h1{font-size:22px; margin-bottom:4px}
   h1 .dot{color:var(--accent2)}
   .sub{color:var(--muted); font-size:13px; margin-bottom:20px}
-  .layout{display:grid; grid-template-columns:1fr; gap:20px; max-width:960px; margin:0 auto}
+  .layout{max-width:960px; margin:0 auto}
+  .layout>*+*{margin-top:20px}
   .panel{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px}
   .panel h2{font-size:14px; color:var(--muted); margin-bottom:12px; font-weight:600}
+  .canvas-panel{position:sticky; top:16px; z-index:20; box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .hint{font-size:12px; color:var(--muted); font-weight:400; margin-left:8px}
+  .pempty{width:100%; border:1.5px dashed var(--border); border-radius:10px; padding:44px 16px; text-align:center; color:var(--muted); font-size:13px}
   .tpl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px}
   .tpl{cursor:pointer; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--panel2); position:relative}
   .tpl img{width:100%; display:block; aspect-ratio:1; object-fit:cover}
@@ -43,7 +47,7 @@
   .sugg .item:hover{border-color:var(--accent)}
   .sugg .item b{color:var(--accent)}
   .preview{display:flex; flex-direction:column; gap:12px; align-items:center}
-  .preview img{max-width:100%; max-height:480px; border-radius:12px; border:1px solid var(--border); background:#000}
+  .preview img{max-width:100%; max-height:360px; border-radius:12px; border:1px solid var(--border); background:#000}
   .history{display:grid; grid-template-columns:repeat(auto-fill,minmax(126px,1fr)); gap:10px; margin-top:14px}
   .hcell{background:var(--panel2); border:1px solid var(--border); border-radius:8px; overflow:hidden}
   .hcell img{width:100%; aspect-ratio:1; object-fit:cover; display:block; cursor:pointer; background:#000}
@@ -61,7 +65,7 @@
   .tool{border-top:1px solid var(--border); margin-top:14px; padding-top:12px}
   .tool h3{font-size:13px; color:var(--text); margin-bottom:8px}
   .tool p{font-size:12px; color:var(--muted); margin-bottom:8px}
-  @media(max-width:860px){body{padding:14px}}
+  @media(max-width:860px){body{padding:14px} .canvas-panel{position:static; box-shadow:none}}
 </style>
 </head>
 <body>
@@ -71,6 +75,14 @@
 </div>
 
 <div class="layout">
+  <div class="panel canvas-panel">
+    <h2>预览<span class="hint">输入即更新</span></h2>
+    <div class="preview">
+      <div class="pempty" id="pempty">表情将显示在这里</div>
+      <img id="preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none">
+      <a class="dl" id="dl" style="display:none" download>⬇ 下载这张表情包</a>
+    </div>
+  </div>
   <div>
     <div class="panel">
       <h2>① 选择模板（可上传自己的模板）</h2>
@@ -117,7 +129,7 @@
       <h2>④ 工具箱</h2>
       <div class="tool">
         <h3>作品拼接</h3>
-        <p>在右侧「作品库」勾选 2 张以上，然后选版式</p>
+        <p>在下方「作品库」勾选 2 张以上，然后选版式</p>
         <div class="row">
           <select id="composeMode">
             <option value="vertical">上下对比条</option>
@@ -155,18 +167,11 @@
     </div>
   </div>
 
-  <div>
-    <div class="panel">
-      <h2>预览</h2>
-      <div class="preview">
-        <img id="preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none">
-        <a class="dl" id="dl" style="display:none" download>⬇ 下载这张表情包</a>
-      </div>
-      <h2 style="margin-top:20px">作品库（勾选后可拼接 · ★ 收藏）
-        <button class="ghost mini" style="float:right" onclick="toggleFavOnly()" id="favBtn">只看收藏</button>
-      </h2>
-      <div class="history" id="history"></div>
-    </div>
+  <div class="panel">
+    <h2>作品库（勾选后可拼接 · ★ 收藏）
+      <button class="ghost mini" style="float:right" onclick="toggleFavOnly()" id="favBtn">只看收藏</button>
+    </h2>
+    <div class="history" id="history"></div>
   </div>
 </div>
 
@@ -193,7 +198,7 @@ async function loadTemplates(){
     div.className = 'tpl'+(t.custom?' custom':'')+(t.id===currentTpl&&!uploadMode?' active':'');
     div.innerHTML = `<img src="${t.url}"><span>${t.label}</span>` +
       (t.custom ? `<button class="del" title="删除模板">×</button>` : '');
-    div.onclick = ()=>{ currentTpl=t.id; uploadMode=false; markActive(t.id); };
+    div.onclick = ()=>{ currentTpl=t.id; uploadMode=false; markActive(t.id); schedulePreview(); };
     const del = div.querySelector('.del');
     if(del) del.onclick = (e)=>{ e.stopPropagation(); delTemplate(t.id, t.label); };
     g.appendChild(div);
@@ -218,6 +223,7 @@ document.getElementById('file').addEventListener('change', e=>{
   document.querySelectorAll('.tpl').forEach(el=>el.classList.remove('active'));
   document.getElementById('drop').textContent = '已选择：'+f.name+'（生成时使用此图）';
   window._uploadFile = f;
+  schedulePreview();
 });
 
 document.getElementById('tplFile').addEventListener('change', async e=>{
@@ -228,7 +234,7 @@ document.getElementById('tplFile').addEventListener('change', async e=>{
   const r = await fetch('/api/templates/upload', {method:'POST', body:fd});
   const d = await r.json();
   if(d.ok){ currentTpl=d.id; uploadMode=false; document.getElementById('tplLabel').value='';
-    loadTemplates(); setStatus('模板「'+d.label+'」已加入模板库'); }
+    loadTemplates(); setStatus('模板「'+d.label+'」已加入模板库'); schedulePreview(); }
   else setStatus('模板入库失败', true);
   e.target.value='';
 });
@@ -275,6 +281,28 @@ function styleForm(base){
   base.append('center_text', v('centerText')); base.append('font_size', v('fontSize'));
   base.append('text_color', v('textColor')); base.append('outline_color', v('outlineColor'));
   return base;
+}
+
+/* ---- 实时预览：输入防抖刷新画布，不入作品库 ---- */
+let _pvTimer = null, _pvCtrl = null, _pvBlob = null;
+function schedulePreview(){ clearTimeout(_pvTimer); _pvTimer = setTimeout(doPreview, 400); }
+async function doPreview(){
+  if(_pvCtrl) _pvCtrl.abort();
+  _pvCtrl = new AbortController();
+  const fd = new FormData();
+  if(uploadMode && window._uploadFile) fd.append('file', window._uploadFile);
+  else fd.append('template', currentTpl);
+  styleForm(fd);
+  try{
+    const r = await fetch('/api/meme/preview', {method:'POST', body:fd, signal:_pvCtrl.signal});
+    if(!r.ok) return;
+    const blob = await r.blob();
+    if(_pvBlob) URL.revokeObjectURL(_pvBlob);
+    _pvBlob = URL.createObjectURL(blob);
+    const img = document.getElementById('preview');
+    img.src = _pvBlob; img.style.display = 'block';
+    document.getElementById('pempty').style.display = 'none';
+  }catch(e){ /* 被新输入取消或网络抖动：保持上一帧 */ }
 }
 
 async function makeMeme(){
@@ -347,6 +375,7 @@ function setPreview(url){
   window._previewUrl = url;
   const img = document.getElementById('preview');
   img.src = url + '?t=' + Date.now(); img.style.display='block';
+  document.getElementById('pempty').style.display='none';
   const dl = document.getElementById('dl'); dl.href = url; dl.style.display='inline';
   refreshHistory();
 }
@@ -389,7 +418,9 @@ function toggleFavOnly(){
   refreshHistory();
 }
 
-loadHealth(); loadTemplates(); refreshHistory();
+['topText','bottomText','centerText','fontSize','textColor','outlineColor']
+  .forEach(id=>document.getElementById(id).addEventListener('input', schedulePreview));
+loadHealth(); loadTemplates(); refreshHistory(); doPreview();
 </script>
 </body>
 </html>
